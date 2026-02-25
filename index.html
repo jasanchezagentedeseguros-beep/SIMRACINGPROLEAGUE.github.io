@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>GT7 Championship Control</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: rgba(255,255,255,0.06);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.65);
+      --line: rgba(255,255,255,0.12);
+      --accent: #76ff03;
+      --danger: #ff5a5f;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 800px at 10% 0%, rgba(118,255,3,0.08), transparent 60%),
+                  radial-gradient(900px 600px at 90% 10%, rgba(0,212,255,0.08), transparent 55%),
+                  linear-gradient(180deg, #070a10, var(--bg));
+      color: var(--text);
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(10,14,22,0.70);
+      border-bottom: 1px solid var(--line);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 18px 18px; }
+    .top { display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .badge {
+      width:44px; height:44px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(118,255,3,0.22), rgba(0,212,255,0.18));
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: var(--shadow);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:900; letter-spacing:0.5px;
+    }
+    h1 { font-size:18px; margin:0; line-height:1.2; }
+    .subtitle { color: var(--muted); font-size:13px; margin-top:2px; }
+    .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    button {
+      cursor:pointer;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      font-weight:650;
+      font-size:13px;
+    }
+    button:hover { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.22); }
+    button:active { transform: translateY(1px); }
+    .btn-accent { border-color: rgba(118,255,3,0.35); background: rgba(118,255,3,0.10); }
+    .btn-danger { border-color: rgba(255,90,95,0.35); background: rgba(255,90,95,0.10); }
+
+    main { padding: 18px 0 60px; }
+    .grid { display:grid; grid-template-columns: 1.2fr 0.8fr; gap:16px; }
+    @media (max-width: 980px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card h2 { margin:0; font-size:14px; letter-spacing:0.3px; }
+    .card .head {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border-bottom: 1px solid var(--line);
+    }
+    .card .body { padding:14px 16px; }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+    table{ width:100%; border-collapse:collapse; font-size:13px; }
+    th, td{ padding:10px 10px; border-bottom: 1px solid rgba(255,255,255,0.10); }
+    th{ text-align:left; color: var(--muted); font-weight:700; font-size:12px; }
+    td.num, th.num{ text-align:right; font-variant-numeric: tabular-nums; }
+    tr:hover td{ background: rgba(255,255,255,0.03); }
+    .pos{ font-family: var(--mono); color: rgba(255,255,255,0.75); }
+    .leader{ background: linear-gradient(90deg, rgba(118,255,3,0.10), transparent 55%); }
+
+    .tag{
+      display:inline-flex; align-items:center; gap:8px;
+      border-radius: 999px;
+      padding:4px 8px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      font-size:12px;
+      color: var(--text);
+      white-space:nowrap;
+    }
+    .dot{ width:9px; height:9px; border-radius:999px; background: var(--accent); box-shadow: 0 0 0 3px rgba(118,255,3,0.18); }
+
+    .rounds{ display:grid; grid-template-columns: 1fr; gap:10px; }
+    .round{
+      padding:12px 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+    }
+    .round .row{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .round .title{ font-family: var(--mono); font-weight:800; color: rgba(255,255,255,0.82); }
+    .muted{ color: var(--muted); }
+
+    .form{ display:grid; gap:10px; }
+    .field{ display:grid; gap:6px; }
+    label{ font-size:12px; color: var(--muted); }
+    input, select, textarea{
+      width:100%;
+      padding:10px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.25);
+      color: var(--text);
+      outline: none;
+      font-size: 13px;
+    }
+    textarea{ min-height:68px; resize:vertical; }
+    .row2{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    @media (max-width: 520px){ .row2{ grid-template-columns:1fr; } }
+
+    .hint{ font-size:12px; color: var(--muted); line-height:1.35; }
+    .footer{ margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .small{ font-size:12px; color: var(--muted); }
+    .toast{
+      position: fixed;
+      bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(10,14,22,0.85);
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 12px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      display:none;
+      z-index: 50;
+      max-width: min(720px, calc(100vw - 24px));
+    }
+    .toast strong{ color: var(--accent); }
+    .kbd{
+      font-family: var(--mono);
+      font-size:12px;
+      padding:2px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+    }
+    .split{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .hr{ height:1px; background: rgba(255,255,255,0.10); margin:12px 0; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="badge">GT7</div>
+        <div>
+          <h1>Control del Campeonato</h1>
+          <div class="subtitle">Clasificación + rondas • Se guarda en tu navegador (local)</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <span class="pill" id="rulesPill">Victoria 25 • VR +2</span>
+        <button class="btn-accent" id="btnExport">Exportar JSON</button>
+        <button id="btnImport">Importar JSON</button>
+        <button class="btn-danger" id="btnReset">Reset</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+      <section class="card">
+        <div class="head">
+          <h2>Clasificación general</h2>
+          <div class="split">
+            <span class="tag"><span class="dot"></span> Líder actual: <strong id="leaderName">—</strong></span>
+          </div>
+        </div>
+        <div class="body">
+          <table id="standings">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Equipo</th>
+                <th class="num">Puntos</th>
+                <th class="num">Victorias</th>
+                <th class="num">VR</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div class="hr"></div>
+
+          <div class="card" style="background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.10); box-shadow:none;">
+            <div class="head" style="border-bottom-color: rgba(255,255,255,0.10);">
+              <h2>Rondas</h2>
+              <span class="pill" id="roundCount">0 rondas</span>
+            </div>
+            <div class="body">
+              <div class="rounds" id="roundsList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="head">
+          <h2>Panel rápido (añadir / editar ronda)</h2>
+          <span class="pill">Auto-puntos</span>
+        </div>
+        <div class="body">
+          <div class="form">
+            <div class="row2">
+              <div class="field">
+                <label>Ronda</label>
+                <input id="fRound" type="number" min="1" step="1" placeholder="Ej: 5"/>
+              </div>
+              <div class="field">
+                <label>Fecha (opcional)</label>
+                <input id="fDate" type="date"/>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Ganador</label>
+              <select id="fWinner"></select>
+            </div>
+
+            <div class="field">
+              <label>Vuelta rápida</label>
+              <select id="fFastest"></select>
+            </div>
+
+            <div class="field">
+              <label>Notas (opcional)</label>
+              <textarea id="fNotes" placeholder="Ej: incidente T1, penalización, lluvia…"></textarea>
+            </div>
+
+            <div class="row2">
+              <button class="btn-accent" id="btnSave">Guardar ronda</button>
+              <button id="btnDelete">Eliminar ronda</button>
+            </div>
+
+            <div class="hint">
+              Tips: escribe el nº de ronda y pulsa <span class="kbd">Guardar</span>. Si esa ronda ya existe, se <strong>actualiza</strong>.<br/>
+              El botón <span class="kbd">Reset</span> vuelve a los datos iniciales.
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="field">
+              <label>Reglas de puntos</label>
+              <div class="row2">
+                <input id="winPoints" type="number" min="0" step="1" placeholder="Victoria (25)"/>
+                <input id="flPoints" type="number" min="0" step="1" placeholder="VR (2)"/>
+              </div>
+              <div class="footer">
+                <button id="btnSaveRules">Guardar reglas</button>
+                <span class="small">Se aplica al instante.</span>
+              </div>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="field">
+              <label>Equipos</label>
+              <div class="hint">Si quieres, puedo ampliarte esta versión con alta/baja de equipos y logos. De momento, se editan dentro del JSON.</div>
+            </div>
+          </div>
+
+          <input id="fileInput" type="file" accept="application/json" style="display:none"/>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const DEFAULT_DATA = {"rules": {"winPoints": 25, "fastLapPoints": 2}, "teams": [{"id": "adp", "name": "ADP Racing"}, {"id": "jas", "name": "J. A. S. Simracing"}], "rounds": [{"round": 1, "date": "", "winner": "adp", "fastestLap": "adp", "notes": ""}, {"round": 2, "date": "", "winner": "jas", "fastestLap": "", "notes": ""}, {"round": 4, "date": "", "winner": "adp", "fastestLap": "adp", "notes": ""}]};
+  const LS_KEY = "gt7_championship_v1";
+
+  function loadData(){
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return structuredClone(DEFAULT_DATA);
+    try { return JSON.parse(raw); }
+    catch { return structuredClone(DEFAULT_DATA); }
+  }
+  function saveData(d){ localStorage.setItem(LS_KEY, JSON.stringify(d)); }
+
+  function teamName(data, id){
+    return data.teams.find(t => t.id === id)?.name || "—";
+  }
+
+  function computeStandings(data){
+    const map = new Map();
+    data.teams.forEach(t => map.set(t.id, {id:t.id, name:t.name, points:0, wins:0, fl:0}));
+
+    for (const r of (data.rounds || [])){
+      if (r.winner && map.has(r.winner)){
+        const t = map.get(r.winner);
+        t.points += Number(data.rules.winPoints || 0);
+        t.wins += 1;
+      }
+      if (r.fastestLap && map.has(r.fastestLap)){
+        const t = map.get(r.fastestLap);
+        t.points += Number(data.rules.fastLapPoints || 0);
+        t.fl += 1;
+      }
+    }
+    const arr = Array.from(map.values());
+    arr.sort((a,b)=> b.points-a.points || b.wins-a.wins || b.fl-a.fl || a.name.localeCompare(b.name));
+    return arr;
+  }
+
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.innerHTML = msg;
+    el.style.display = "block";
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(()=> el.style.display="none", 2400);
+  }
+
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function render(){
+    const data = loadData();
+
+    document.getElementById("rulesPill").textContent = `Victoria ${data.rules.winPoints} • VR +${data.rules.fastLapPoints}`;
+    document.getElementById("winPoints").value = data.rules.winPoints;
+    document.getElementById("flPoints").value = data.rules.fastLapPoints;
+
+    const winnerSel = document.getElementById("fWinner");
+    const fastestSel = document.getElementById("fFastest");
+    const opts = ['<option value="">—</option>'].concat(data.teams.map(t => `<option value="${t.id}">${t.name}</option>`));
+    winnerSel.innerHTML = opts.join("");
+    fastestSel.innerHTML = opts.join("");
+
+    const standings = computeStandings(data);
+    const tbody = document.querySelector("#standings tbody");
+    tbody.innerHTML = "";
+    standings.forEach((t, idx) => {
+      const tr = document.createElement("tr");
+      if (idx === 0) tr.classList.add("leader");
+      tr.innerHTML = `
+        <td class="pos">${idx+1}</td>
+        <td>${t.name}</td>
+        <td class="num"><strong>${t.points}</strong></td>
+        <td class="num">${t.wins}</td>
+        <td class="num">${t.fl}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    document.getElementById("leaderName").textContent = standings[0]?.name || "—";
+
+    const rounds = [...(data.rounds || [])].sort((a,b)=> (a.round||0)-(b.round||0));
+    document.getElementById("roundCount").textContent = `${rounds.length} ronda(s)`;
+
+    const list = document.getElementById("roundsList");
+    list.innerHTML = "";
+    for (const r of rounds){
+      const div = document.createElement("div");
+      div.className = "round";
+      const date = r.date ? new Date(r.date) : null;
+      const dateStr = date ? date.toLocaleDateString("es-ES") : "";
+      div.innerHTML = `
+        <div class="row">
+          <div class="title">Ronda ${r.round}</div>
+          <div class="muted">${dateStr}</div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div><span class="muted">Ganador:</span> <strong>${teamName(data, r.winner)}</strong></div>
+          <div><span class="muted">VR:</span> <strong>${teamName(data, r.fastestLap)}</strong></div>
+        </div>
+        ${r.notes ? `<div class="muted" style="margin-top:8px">${escapeHtml(r.notes)}</div>` : ""}
+        <div class="row" style="margin-top:10px">
+          <button data-edit="${r.round}">Editar</button>
+        </div>
+      `;
+      list.appendChild(div);
+    }
+
+    list.querySelectorAll("button[data-edit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rr = Number(btn.getAttribute("data-edit"));
+        const r = data.rounds.find(x => Number(x.round) === rr);
+        if (!r) return;
+        document.getElementById("fRound").value = r.round ?? "";
+        document.getElementById("fDate").value = r.date ?? "";
+        document.getElementById("fWinner").value = r.winner ?? "";
+        document.getElementById("fFastest").value = r.fastestLap ?? "";
+        document.getElementById("fNotes").value = r.notes ?? "";
+        toast(`Editando <strong>Ronda ${rr}</strong>`);
+      });
+    });
+  }
+
+  document.getElementById("btnSave").addEventListener("click", () => {
+    const data = loadData();
+    const round = Number(document.getElementById("fRound").value);
+    if (!round || round < 1){
+      toast('Pon un número de <strong>Ronda</strong> válido.');
+      return;
+    }
+    const payload = {
+      round,
+      date: document.getElementById("fDate").value || "",
+      winner: document.getElementById("fWinner").value || "",
+      fastestLap: document.getElementById("fFastest").value || "",
+      notes: document.getElementById("fNotes").value || ""
+    };
+
+    const existing = data.rounds.find(r => Number(r.round) === round);
+    if (existing){
+      Object.assign(existing, payload);
+      toast(`Actualizada <strong>Ronda ${round}</strong>.`);
+    } else {
+      data.rounds.push(payload);
+      toast(`Añadida <strong>Ronda ${round}</strong>.`);
+    }
+    saveData(data);
+    render();
+  });
+
+  document.getElementById("btnDelete").addEventListener("click", () => {
+    const data = loadData();
+    const round = Number(document.getElementById("fRound").value);
+    if (!round){
+      toast('Escribe el nº de ronda para <strong>eliminar</strong>.');
+      return;
+    }
+    const before = data.rounds.length;
+    data.rounds = data.rounds.filter(r => Number(r.round) !== round);
+    if (data.rounds.length === before){
+      toast('Esa ronda no existe.');
+      return;
+    }
+    saveData(data);
+    render();
+    toast(`Eliminada <strong>Ronda ${round}</strong>.`);
+  });
+
+  document.getElementById("btnSaveRules").addEventListener("click", () => {
+    const data = loadData();
+    const win = Number(document.getElementById("winPoints").value);
+    const fl = Number(document.getElementById("flPoints").value);
+    data.rules.winPoints = Number.isFinite(win) ? win : data.rules.winPoints;
+    data.rules.fastLapPoints = Number.isFinite(fl) ? fl : data.rules.fastLapPoints;
+    saveData(data);
+    render();
+    toast('Reglas guardadas ✅');
+  });
+
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const data = loadData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "gt7-campeonato.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('Exportado como <strong>gt7-campeonato.json</strong>');
+  });
+
+  const fileInput = document.getElementById("fileInput");
+  document.getElementById("btnImport").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try{
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!data.rules || !Array.isArray(data.teams) || !Array.isArray(data.rounds)) throw new Error("Formato inválido");
+      saveData(data);
+      render();
+      toast('Importado ✅');
+    } catch(e){
+      toast('No pude importar ese JSON.');
+    } finally {
+      fileInput.value = "";
+    }
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    localStorage.removeItem(LS_KEY);
+    render();
+    toast('Reset hecho. Datos iniciales cargados.');
+  });
+
+  render();
+</script>
+</body>
+</html>
